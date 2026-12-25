@@ -53,13 +53,13 @@ export class AppComponent {
     this.key = e.row?.key;
   }
 
-  onPopupContentReady(e: any): void {
+  onPopupContentReady = (e: any): void => {
     this.popupInstance = e.component;
     if (this.canBeSaved) {
       e.component.option('toolbarItems[0].disabled', true);
       this.canBeSaved = false;
     }
-  }
+  };
 
   onSubjectEditingStart(_e: DxDataGridTypes.EditingStartEvent): void {
     if (this.popupInstance) {
