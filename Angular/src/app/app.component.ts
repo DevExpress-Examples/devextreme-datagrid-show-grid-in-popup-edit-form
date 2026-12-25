@@ -1,19 +1,17 @@
-import { Component, ViewChild } from '@angular/core';
-import { DxDataGridComponent, DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
+import { Component, inject, signal, viewChild } from '@angular/core';
+import { DxDataGridComponent, DxDataGridModule, type DxDataGridTypes } from 'devextreme-angular/ui/data-grid';
 import DataSource from 'devextreme/data/data_source';
-import {
-  Service, Student, Subject,
-} from './app.service';
+import { Service, type Student, type Subject } from './app.service';
 
 @Component({
   selector: 'app-root',
+  imports: [DxDataGridModule],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'],
   providers: [Service],
-  standalone: false,
 })
 export class AppComponent {
-  @ViewChild('mainGrid', { static: false }) mainGrid!: DxDataGridComponent;
+  readonly mainGrid = viewChild<DxDataGridComponent>('mainGrid');
 
   title = 'Student Subjects Management';
 
@@ -21,7 +19,7 @@ export class AppComponent {
 
   students: Student[] = [];
 
-  subjects: Subject[] = [];
+  readonly subjects = signal<Subject[]>([]);
 
   canBeSaved = false;
 
@@ -29,23 +27,25 @@ export class AppComponent {
 
   key: string | number | null = null;
 
-  constructor(private readonly service: Service) {
-    this.students = service.getStudents();
+  private readonly service = inject(Service);
+
+  constructor() {
+    this.students = this.service.getStudents();
     this.dataSource = new DataSource({
       store: {
         type: 'array',
         key: 'ID',
-        data: service.getStudentSubjects(),
+        data: this.service.getStudentSubjects(),
       },
     });
   }
 
   onInitNewRow(_e: DxDataGridTypes.InitNewRowEvent): void {
-    this.subjects = [];
+    this.subjects.set([]);
   }
 
   onEditingStart(e: DxDataGridTypes.EditingStartEvent): void {
-    this.subjects = [...e.data.Subjects ?? []];
+    this.subjects.set([...e.data.Subjects ?? []]);
   }
 
   onEditorPreparing(e: DxDataGridTypes.EditorPreparingEvent): void {
@@ -78,9 +78,9 @@ export class AppComponent {
   }
 
   onSubjectSaved(e: DxDataGridTypes.SavedEvent): void {
-    this.subjects = e.component.getDataSource().items();
+    this.subjects.set(e.component.getDataSource().items());
     if (this.popupInstance) {
-      if (this.subjects.length > 0) {
+      if (this.subjects().length > 0) {
         this.popupInstance.option('toolbarItems[0].disabled', false);
       } else {
         this.popupInstance.option('toolbarItems[0].disabled', true);
@@ -91,12 +91,12 @@ export class AppComponent {
   onSaving(e: DxDataGridTypes.SavingEvent): void {
     if (e.changes[0]) {
       if (e.changes[0].data) {
-        e.changes[0].data.Subjects = this.subjects;
+        e.changes[0].data.Subjects = this.subjects();
       }
       return;
     }
     e.changes.push({
-      data: { Subjects: this.subjects },
+      data: { Subjects: this.subjects() },
       key: this.key,
       type: 'update',
     });

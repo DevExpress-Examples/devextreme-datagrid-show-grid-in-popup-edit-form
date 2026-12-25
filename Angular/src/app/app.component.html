@@ -52,7 +52,7 @@
 
   <div *dxTemplate="let cellInfo of 'subjectEditor'">
     <dx-data-grid
-      [dataSource]="subjects"
+      [dataSource]="subjects()"
       keyExpr="Code"
       [height]="300"
       (onEditingStart)="onSubjectEditingStart($event)"
